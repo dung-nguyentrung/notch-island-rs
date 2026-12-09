@@ -20,6 +20,7 @@ use crate::hotkey::GlobalHotkeyManager;
 use crate::media::{MediaCommand, MediaManager, NowPlaying};
 use crate::spring::Spring;
 use crate::system::{local_clock_strings, SystemMonitor, SystemStats};
+use crate::theme::ThemePalette;
 use crate::timer::IslandTimer;
 
 // Apple HIG Dark Mode Semantic Colors
@@ -98,6 +99,7 @@ pub enum HitAction {
     NotchFitMinus,
     NotchFitPlus,
     CycleCompactStyle,
+    CycleTheme,
     CycleClipHotkey,
     ToggleVolumeHud,
     ToggleClipCapture,
@@ -237,6 +239,10 @@ define_class!(
                 }
                 HitAction::CycleCompactStyle => {
                     st.config.compact_style = st.config.compact_style.next();
+                    st.config.save();
+                }
+                HitAction::CycleTheme => {
+                    st.config.theme = st.config.theme.next();
                     st.config.save();
                 }
                 HitAction::CycleClipHotkey => {
@@ -436,7 +442,8 @@ impl IslandView {
             }
         }
 
-        // 1. Dynamic Island silhouette (pure Apple OLED black)
+        // 1. Dynamic Island silhouette (blends seamlessly from #000000 notch to theme tint on expand)
+        let palette = st.config.theme.palette();
         let bg_path = if has_notch {
             build_notch_path(ox, oy, w, h, ear_w, bottom_r)
         } else {
@@ -448,13 +455,13 @@ impl IslandView {
             )
         };
 
-        NSColor::colorWithSRGBRed_green_blue_alpha(0.0, 0.0, 0.0, 1.0).setFill();
+        palette.body_color(p).setFill();
         bg_path.fill();
 
-        // Crisp Apple keylight rim (hairline 0.75pt)
+        // Crisp theme keylight rim (hairline 0.85pt)
         if p > 0.05 {
-            apple_white(0.14 * p).setStroke();
-            bg_path.setLineWidth(0.75);
+            palette.rim_color(p).setStroke();
+            bg_path.setLineWidth(0.85);
             bg_path.stroke();
         }
 
@@ -562,6 +569,7 @@ impl IslandView {
                                 4,
                                 st.now_playing.is_playing,
                                 st.time,
+                                &palette,
                                 compact_alpha,
                             );
                         }
@@ -642,6 +650,7 @@ impl IslandView {
                                     4,
                                     st.now_playing.is_playing,
                                     st.time,
+                                    &palette,
                                     compact_alpha,
                                 );
                                 let title_x = c_x + art_size + 7.0;
@@ -788,7 +797,7 @@ impl IslandView {
                 gear_bg.stroke();
             }
             let gear_fg = if gear_active {
-                apple_blue(expand_alpha)
+                palette.accent_color(expand_alpha)
             } else {
                 apple_white((if gear_hover { 0.90 } else { 0.62 }) * expand_alpha)
             };
@@ -845,6 +854,7 @@ fn render_music_tab(
             st.time,
         );
 
+        let palette = st.config.theme.palette();
         let eq_w = 34.0;
         let eq_h = 20.0;
         draw_visualizer(
@@ -855,6 +865,7 @@ fn render_music_tab(
             6,
             st.now_playing.is_playing,
             st.time,
+            &palette,
             alpha,
         );
 
@@ -898,7 +909,7 @@ fn render_music_tab(
         let bar_rect = CGRect::new(CGPoint::new(text_x, bar_y), CGSize::new(bar_w, 4.5));
         let bar_hit = CGRect::new(CGPoint::new(text_x, bar_y - 5.0), CGSize::new(bar_w, 15.0));
         st.music_bar_rect = bar_rect;
-        draw_progress_bar(bar_rect, ratio, apple_white(0.92 * alpha), alpha);
+        draw_progress_bar(bar_rect, ratio, palette.scrubber_color(0.92 * alpha), alpha);
         if dur > 0.0 {
             st.hit_zones.push((bar_hit, HitAction::ScrubBar));
         }
@@ -1523,26 +1534,55 @@ fn render_settings_tab(
 ) {
     let row_h = 22.0;
     let gap = 4.0;
+    let palette = st.config.theme.palette();
 
-    // Row 1: Compact Style (Slim Wings / Hidden / Under Notch) + Notch Width Fit (- / +)
+    // Row 1: Theme Picker (left) + Compact Style (right)
     let y0 = body_y;
     draw_text(
-        "Compact Mode",
-        CGRect::new(CGPoint::new(pad_x + 2.0, y0 + 3.5), CGSize::new(115.0, 15.0)),
+        "Theme",
+        CGRect::new(CGPoint::new(pad_x + 2.0, y0 + 3.5), CGSize::new(50.0, 15.0)),
+        11.5,
+        FontWeight::Medium,
+        apple_white(0.88 * alpha),
+        false,
+    );
+    let theme_rect = CGRect::new(CGPoint::new(pad_x + 54.0, y0), CGSize::new(112.0, 21.0));
+    draw_apple_button(
+        theme_rect,
+        st.config.theme.label(),
+        st.hovered_action == HitAction::CycleTheme,
+        Some(palette.accent_color(alpha)),
+        alpha,
+    );
+    // Color swatch dot inside theme pill
+    let dot = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
+        CGPoint::new(theme_rect.origin.x + 8.0, y0 + 7.0),
+        CGSize::new(7.0, 7.0),
+    ));
+    palette.accent_color(alpha).setFill();
+    dot.fill();
+    st.hit_zones.push((theme_rect, HitAction::CycleTheme));
+
+    draw_text(
+        "Compact",
+        CGRect::new(
+            CGPoint::new(pad_x + content_w - 154.0, y0 + 3.5),
+            CGSize::new(58.0, 15.0),
+        ),
         11.5,
         FontWeight::Medium,
         apple_white(0.88 * alpha),
         false,
     );
     let style_rect = CGRect::new(
-        CGPoint::new(pad_x + content_w - 94.0, y0),
-        CGSize::new(94.0, 21.0),
+        CGPoint::new(pad_x + content_w - 92.0, y0),
+        CGSize::new(92.0, 21.0),
     );
     draw_apple_button(
         style_rect,
         st.config.compact_style.label(),
         st.hovered_action == HitAction::CycleCompactStyle,
-        Some(apple_blue(alpha)),
+        None,
         alpha,
     );
     st.hit_zones.push((style_rect, HitAction::CycleCompactStyle));
@@ -2423,7 +2463,14 @@ fn draw_artwork(
     clip.stroke();
 }
 
-fn draw_visualizer(rect: CGRect, bars: usize, is_playing: bool, time: f64, alpha: f64) {
+fn draw_visualizer(
+    rect: CGRect,
+    bars: usize,
+    is_playing: bool,
+    time: f64,
+    palette: &ThemePalette,
+    alpha: f64,
+) {
     let gap = 2.4;
     let bar_w = ((rect.size.width - gap * (bars as f64 - 1.0)) / bars as f64).max(2.0);
 
@@ -2449,13 +2496,9 @@ fn draw_visualizer(rect: CGRect, bars: usize, is_playing: bool, time: f64, alpha
             bar_w * 0.5,
         );
 
-        // Apple Music coral-pink to violet waveform gradient
         let t = i as f64 / (bars.saturating_sub(1).max(1)) as f64;
-        let r = 1.0 - 0.25 * t;
-        let g = 0.24 + 0.16 * t;
-        let b = 0.40 + 0.55 * t;
         let a = if is_playing { 0.95 * alpha } else { 0.36 * alpha };
-        NSColor::colorWithSRGBRed_green_blue_alpha(r, g, b, a).setFill();
+        palette.wave_color(t, a).setFill();
         path.fill();
     }
 }

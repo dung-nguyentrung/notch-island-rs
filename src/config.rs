@@ -1,6 +1,8 @@
 use std::fs;
 use std::path::PathBuf;
 
+use crate::theme::ThemeId;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum HotkeyPreset {
     OptCmdV,
@@ -93,6 +95,7 @@ pub struct IslandConfig {
     /// Extra width added to `notch_width` in compact mode so concave ears sit outside the hardware notch.
     pub notch_width_offset: f64,
     pub compact_style: CompactStyle,
+    pub theme: ThemeId,
     pub volume_hud_enabled: bool,
     pub clipboard_enabled: bool,
     pub clipboard_hotkey: HotkeyPreset,
@@ -103,6 +106,7 @@ impl Default for IslandConfig {
         Self {
             notch_width_offset: 16.0,
             compact_style: CompactStyle::SlimWings,
+            theme: ThemeId::AppleOled,
             volume_hud_enabled: true,
             clipboard_enabled: true,
             clipboard_hotkey: HotkeyPreset::OptCmdV,
@@ -142,6 +146,9 @@ impl IslandConfig {
                 "compact_style" => {
                     cfg.compact_style = CompactStyle::from_str(v);
                 }
+                "theme" => {
+                    cfg.theme = ThemeId::from_str(v);
+                }
                 "volume_hud_enabled" => {
                     cfg.volume_hud_enabled = v.trim() == "true";
                 }
@@ -165,9 +172,10 @@ impl IslandConfig {
             let _ = fs::create_dir_all(parent);
         }
         let data = format!(
-            "notch_width_offset={:.1}\ncompact_style={}\nvolume_hud_enabled={}\nclipboard_enabled={}\nclipboard_hotkey={}\n",
+            "notch_width_offset={:.1}\ncompact_style={}\ntheme={}\nvolume_hud_enabled={}\nclipboard_enabled={}\nclipboard_hotkey={}\n",
             self.notch_width_offset,
             self.compact_style.as_str(),
+            self.theme.as_str(),
             self.volume_hud_enabled,
             self.clipboard_enabled,
             self.clipboard_hotkey.as_str()

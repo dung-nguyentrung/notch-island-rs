@@ -6,6 +6,7 @@ mod island;
 mod media;
 mod spring;
 mod system;
+mod theme;
 mod timer;
 mod view;
 

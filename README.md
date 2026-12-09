@@ -43,8 +43,9 @@
 - **📞 Incoming Call Alerts (Multi-App)**
   - iPhone Dynamic Island-style incoming & active call banner with brand-colored pulsing avatar rings and **Accept / Decline / Mute / End** controls for **FaceTime, Zalo, WeChat, Telegram, Discord, Messenger, and WhatsApp**.
 
-- **⚙️ Built-in Settings GUI**
-  - Click the gear icon (`⚙`) right inside the island to customize **Compact Mode** (`Slim Wings` / `Hidden` / `Under Notch`), **Notch Width Fit (`−`/`+` pt)**, **Clipboard Shortcut** (`⌥⌘V`, `⌃⌥V`, `⇧⌘V`, `Off`), **Auto Volume HUD**, and **Clipboard Auto-Save** — persisted to `~/.config/rust-dynamic-island/config.ini`.
+- **🎨 6 Built-in Apple-Grade Themes & Settings GUI**
+  - Click the gear icon (`⚙`) right inside the island to switch live between **Apple OLED**, **Midnight**, **Aurora**, **Sakura**, **Sunset**, and **Monochrome** — each with matching keylight rim, waveform gradient, progress bar, and accent tint (while seamlessly blending to pure `#000000` inside the hardware notch when collapsed).
+  - Customize **Compact Mode** (`Slim Wings` / `Hidden` / `Under Notch`), **Notch Width Fit (`−`/`+` pt)**, **Clipboard Shortcut** (`⌥⌘V`, `⌃⌥V`, `⇧⌘V`, `Off`), **Auto Volume HUD**, and **Clipboard Auto-Save** — persisted to `~/.config/rust-dynamic-island/config.ini`.
 
 <div align="center">
 
@@ -99,6 +100,7 @@ src/
 ├── spring.rs     # Damped harmonic oscillator spring physics
 ├── media.rs      # Spotify, Apple Music & Browser (Chrome/Brave/Safari) Now Playing + controls
 ├── system.rs     # CoreAudio FFI Volume HUD, Mach FFI CPU/RAM, Battery & Clock
+├── theme.rs      # 6 Apple-grade themes (OLED, Midnight, Aurora, Sakura, Sunset, Monochrome)
 ├── timer.rs      # Pomodoro / countdown timer & completion sound
 ├── clipboard.rs  # NSPasteboard history manager (copy, delete, clear)
 ├── call.rs       # Multi-app incoming call watcher (FaceTime, Zalo, WeChat, Telegram, Discord, Messenger)
