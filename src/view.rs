@@ -5,7 +5,7 @@ use std::sync::Arc;
 use objc2::rc::Retained;
 use objc2::{define_class, msg_send, AnyThread, DeclaredClass, MainThreadOnly};
 use objc2_app_kit::{
-    NSBezierPath, NSColor, NSEvent, NSFont, NSFontAttributeName, NSFontWeightBold,
+    NSApplication, NSBezierPath, NSColor, NSEvent, NSFont, NSFontAttributeName, NSFontWeightBold,
     NSFontWeightLight, NSFontWeightMedium, NSFontWeightRegular, NSFontWeightSemibold,
     NSForegroundColorAttributeName, NSGradient, NSGraphicsContext, NSImage, NSLineBreakMode,
     NSLineCapStyle, NSMutableParagraphStyle, NSParagraphStyleAttributeName, NSView,
@@ -103,6 +103,7 @@ pub enum HitAction {
     CycleClipHotkey,
     ToggleVolumeHud,
     ToggleClipCapture,
+    QuitApp,
 }
 
 pub struct ViewState {
@@ -258,6 +259,12 @@ define_class!(
                 HitAction::ToggleClipCapture => {
                     st.config.clipboard_enabled = !st.config.clipboard_enabled;
                     st.config.save();
+                }
+                HitAction::QuitApp => {
+                    drop(st);
+                    let mtm = MainThreadMarker::from(self);
+                    let app = NSApplication::sharedApplication(mtm);
+                    app.terminate(None);
                 }
             }
         }
@@ -1630,20 +1637,17 @@ fn render_settings_tab(
     st.hit_zones.push((minus_rect, HitAction::NotchFitMinus));
     st.hit_zones.push((plus_rect, HitAction::NotchFitPlus));
 
-    // Row 3: Clipboard Global Hotkey selector
+    // Row 3: Clipboard Global Hotkey (left) + Quit App button (right)
     let y2 = y1 + row_h + gap;
     draw_text(
-        "Clipboard Shortcut",
-        CGRect::new(CGPoint::new(pad_x + 2.0, y2 + 3.5), CGSize::new(170.0, 15.0)),
+        "Clip Key",
+        CGRect::new(CGPoint::new(pad_x + 2.0, y2 + 3.5), CGSize::new(60.0, 15.0)),
         11.5,
         FontWeight::Medium,
         apple_white(0.88 * alpha),
         false,
     );
-    let hk_rect = CGRect::new(
-        CGPoint::new(pad_x + content_w - 72.0, y2),
-        CGSize::new(72.0, 21.0),
-    );
+    let hk_rect = CGRect::new(CGPoint::new(pad_x + 64.0, y2), CGSize::new(66.0, 21.0));
     draw_apple_button(
         hk_rect,
         st.config.clipboard_hotkey.label(),
@@ -1652,6 +1656,20 @@ fn render_settings_tab(
         alpha,
     );
     st.hit_zones.push((hk_rect, HitAction::CycleClipHotkey));
+
+    let quit_w = 88.0;
+    let quit_rect = CGRect::new(
+        CGPoint::new(pad_x + content_w - quit_w, y2),
+        CGSize::new(quit_w, 21.0),
+    );
+    draw_apple_button(
+        quit_rect,
+        "Quit App",
+        st.hovered_action == HitAction::QuitApp,
+        Some(apple_red(alpha)),
+        alpha,
+    );
+    st.hit_zones.push((quit_rect, HitAction::QuitApp));
 
     // Row 4: Auto Volume HUD & Clipboard Auto-Save toggles side by side
     let y3 = y2 + row_h + gap + 2.0;
