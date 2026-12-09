@@ -122,28 +122,28 @@ impl ThemeId {
                 scrubber: (0.96, 0.96, 0.98),
             },
             ThemeId::Tet => ThemePalette {
-                bg_expanded: (0.145, 0.022, 0.024),   // Lucky Crimson Red
-                rim: (1.0, 0.82, 0.14, 0.38),         // Imperial Gold Rim
-                accent: (1.0, 0.84, 0.08),            // Mai Blossom Gold #FFD614
-                wave_start: (1.0, 0.86, 0.12),        // Gold
-                wave_end: (1.0, 0.24, 0.18),          // Festive Red
-                scrubber: (1.0, 0.84, 0.14),
+                bg_expanded: (0.24, 0.028, 0.038),    // Deep Velvet Crimson
+                rim: (1.0, 0.84, 0.22, 0.55),         // Imperial Gold Rim
+                accent: (1.0, 0.84, 0.14),            // Hoa Mai Gold
+                wave_start: (1.0, 0.88, 0.22),
+                wave_end: (1.0, 0.30, 0.22),
+                scrubber: (1.0, 0.86, 0.24),
             },
             ThemeId::Christmas => ThemePalette {
-                bg_expanded: (0.020, 0.095, 0.052),   // Deep Pine Forest Green
-                rim: (1.0, 0.30, 0.28, 0.34),         // Holly Berry Red Rim
-                accent: (1.0, 0.27, 0.24),            // Christmas Red #FF453A
-                wave_start: (1.0, 0.26, 0.24),        // Red
-                wave_end: (0.24, 0.88, 0.46),         // Pine Green
-                scrubber: (0.95, 0.98, 1.0),          // Snow White
+                bg_expanded: (0.032, 0.145, 0.092),   // Rich Evergreen Pine
+                rim: (0.90, 0.96, 1.0, 0.32),         // Frosted Snow Rim
+                accent: (1.0, 0.28, 0.26),            // Festive Holly Red
+                wave_start: (1.0, 0.30, 0.28),
+                wave_end: (0.26, 0.92, 0.52),
+                scrubber: (0.96, 0.98, 1.0),
             },
             ThemeId::Minions => ThemePalette {
-                bg_expanded: (0.040, 0.075, 0.135),   // Overalls Denim Navy
-                rim: (1.0, 0.86, 0.12, 0.42),         // Banana Yellow Rim
-                accent: (1.0, 0.88, 0.14),            // Minion Banana Yellow #FFE024
-                wave_start: (1.0, 0.88, 0.14),        // Banana Yellow
-                wave_end: (0.22, 0.56, 0.96),         // Denim Blue
-                scrubber: (1.0, 0.88, 0.16),
+                bg_expanded: (0.075, 0.145, 0.255),   // Overalls Denim Blue
+                rim: (1.0, 0.85, 0.10, 0.65),         // Iconic Banana Yellow Rim
+                accent: (1.0, 0.86, 0.10),            // Minion Banana Yellow
+                wave_start: (1.0, 0.88, 0.14),
+                wave_end: (0.32, 0.68, 1.0),
+                scrubber: (1.0, 0.88, 0.14),
             },
         }
     }
