@@ -132,6 +132,10 @@ impl MediaManager {
             let mut cached_art_bytes: Option<Vec<u8>> = None;
 
             loop {
+                if crate::island::is_system_asleep() {
+                    thread::sleep(Duration::from_secs(2));
+                    continue;
+                }
                 // Always poll real media; if a real track starts playing (YouTube, Spotify, Apple Music),
                 // automatically exit Preview/Demo Mode and switch to the real track!
                 let real_info = poll_system_media(&mut cached_art_url, &mut cached_art_bytes);

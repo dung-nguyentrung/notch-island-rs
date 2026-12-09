@@ -1,4 +1,5 @@
 use std::cell::RefCell;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
 
@@ -6,10 +7,19 @@ use objc2::rc::Retained;
 use objc2::{define_class, msg_send, sel, DeclaredClass, MainThreadOnly};
 use objc2_app_kit::{
     NSBackingStoreType, NSColor, NSEvent, NSPanel, NSScreen, NSStatusWindowLevel,
-    NSWindowCollectionBehavior, NSWindowStyleMask,
+    NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
+    NSWorkspaceDidWakeNotification, NSWorkspaceScreensDidSleepNotification,
+    NSWorkspaceScreensDidWakeNotification, NSWorkspaceWillSleepNotification,
 };
 use objc2_core_foundation::{CGPoint, CGRect, CGSize};
-use objc2_foundation::{MainThreadMarker, NSObject, NSRect, NSTimer};
+use objc2_foundation::{MainThreadMarker, NSNotification, NSObject, NSRect, NSTimer};
+
+/// Global sleep state shared with background pollers so closing the MacBook lid drops CPU to 0%.
+static SYSTEM_ASLEEP: AtomicBool = AtomicBool::new(false);
+
+pub fn is_system_asleep() -> bool {
+    SYSTEM_ASLEEP.load(Ordering::Relaxed)
+}
 
 use crate::call::{CallManager, CallPhase};
 use crate::config::CompactStyle;
@@ -89,6 +99,7 @@ pub struct ControllerState {
     pub mouse_leave_since: Option<Instant>,
     pub ignores_mouse: bool,
     pub timer_active_prev: bool,
+    pub anim_timer: Option<Retained<NSTimer>>,
     pub last_redraw: Instant,
     pub start_time: Instant,
     pub last_tick: Instant,
@@ -150,6 +161,51 @@ define_class!(
             let mut st = self.ivars().state.borrow_mut();
             st.view.set_tab(IslandTab::Settings);
             st.pinned_expanded = true;
+        }
+
+        #[unsafe(method(onSystemSleep:))]
+        fn on_system_sleep(&self, _notif: Option<&NSNotification>) {
+            SYSTEM_ASLEEP.store(true, Ordering::Relaxed);
+            let mut st = self.ivars().state.borrow_mut();
+            if let Some(t) = st.anim_timer.take() {
+                t.invalidate();
+            }
+            st.hovered = false;
+            st.pinned_expanded = false;
+            st.panel.setIgnoresMouseEvents(true);
+            st.ignores_mouse = true;
+            st.panel.orderOut(None);
+        }
+
+        #[unsafe(method(onSystemWake:))]
+        fn on_system_wake(&self, _notif: Option<&NSNotification>) {
+            SYSTEM_ASLEEP.store(false, Ordering::Relaxed);
+            let mtm = MainThreadMarker::from(self);
+            let mut st = self.ivars().state.borrow_mut();
+
+            // Re-detect notch/screen geometry in case display setup changed while asleep
+            let metrics = ScreenNotchMetrics::detect(mtm);
+            st.metrics = metrics;
+            st.panel.setFrame_display(compute_canvas_rect(&metrics), false);
+            st.panel.orderFrontRegardless();
+            st.last_tick = Instant::now();
+            st.last_redraw = Instant::now();
+
+            if st.anim_timer.is_none() {
+                unsafe {
+                    let timer =
+                        NSTimer::scheduledTimerWithTimeInterval_target_selector_userInfo_repeats(
+                            1.0 / 120.0,
+                            self,
+                            sel!(tick:),
+                            None,
+                            true,
+                        );
+                    timer.setTolerance(0.0);
+                    st.anim_timer = Some(timer);
+                }
+            }
+            st.view.setNeedsDisplay(true);
         }
     }
 );
@@ -226,6 +282,7 @@ impl IslandController {
                 mouse_leave_since: None,
                 ignores_mouse: true,
                 timer_active_prev: false,
+                anim_timer: None,
                 last_redraw: now,
                 start_time: now,
                 last_tick: now,
@@ -242,6 +299,35 @@ impl IslandController {
                 true,
             );
             timer.setTolerance(0.0);
+            controller.ivars().state.borrow_mut().anim_timer = Some(timer);
+
+            // Subscribe to MacBook lid-close / sleep / wake notifications for 0% CPU sleep
+            let ws = NSWorkspace::sharedWorkspace();
+            let nc = ws.notificationCenter();
+            nc.addObserver_selector_name_object(
+                &controller,
+                sel!(onSystemSleep:),
+                Some(NSWorkspaceWillSleepNotification),
+                None,
+            );
+            nc.addObserver_selector_name_object(
+                &controller,
+                sel!(onSystemSleep:),
+                Some(NSWorkspaceScreensDidSleepNotification),
+                None,
+            );
+            nc.addObserver_selector_name_object(
+                &controller,
+                sel!(onSystemWake:),
+                Some(NSWorkspaceDidWakeNotification),
+                None,
+            );
+            nc.addObserver_selector_name_object(
+                &controller,
+                sel!(onSystemWake:),
+                Some(NSWorkspaceScreensDidWakeNotification),
+                None,
+            );
         }
 
         controller

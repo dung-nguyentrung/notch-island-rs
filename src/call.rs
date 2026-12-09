@@ -147,6 +147,10 @@ impl CallManager {
         // Background watcher for Zalo, WeChat, Telegram, Discord, WhatsApp, Messenger, FaceTime
         let st = Arc::clone(&mgr.state);
         thread::spawn(move || loop {
+            if crate::island::is_system_asleep() {
+                thread::sleep(Duration::from_secs(2));
+                continue;
+            }
             let is_sim = st.lock().map(|g| g.is_simulated).unwrap_or(false);
             if !is_sim {
                 if let Some((app, caller, sub)) = detect_incoming_call() {

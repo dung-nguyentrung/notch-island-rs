@@ -12,6 +12,7 @@ objc2-foundation = { version = "0.3.2", features = [
     "NSData",
     "NSDictionary",
     "NSGeometry",
+    "NSNotification",
     "NSObject",
     "NSRunLoop",
     "NSString",
@@ -41,6 +42,7 @@ objc2-app-kit = { version = "0.3.2", features = [
     "NSStringDrawing",
     "NSView",
     "NSWindow",
+    "NSWorkspace",
 ] }
 objc2-core-foundation = { version = "0.3.2", features = [
     "CFCGTypes",

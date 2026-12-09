@@ -56,6 +56,10 @@ impl SystemMonitor {
             let mut prev_vol = initial_vol.0;
             let mut prev_mute = initial_vol.1;
             loop {
+                if crate::island::is_system_asleep() {
+                    thread::sleep(Duration::from_secs(2));
+                    continue;
+                }
                 if let Some((vol, muted)) = get_system_volume() {
                     if (vol - prev_vol).abs() >= 0.8 || muted != prev_mute {
                         prev_vol = vol;
@@ -76,6 +80,10 @@ impl SystemMonitor {
         thread::spawn(move || {
             let mut prev_cpu_ticks: Option<(u64, u64)> = None;
             loop {
+                if crate::island::is_system_asleep() {
+                    thread::sleep(Duration::from_secs(2));
+                    continue;
+                }
                 let (batt_pct, charging, has_batt) = query_battery();
                 let cpu = query_cpu_usage(&mut prev_cpu_ticks);
                 let ram_used = query_used_ram_gb();
