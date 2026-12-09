@@ -69,6 +69,12 @@ cargo build --release
 ./target/release/rust-dynamic-island
 ```
 
+### Build & Install as a macOS `.app` (`/Applications/NotchIsland.app`)
+```bash
+./scripts/bundle_app.sh --install
+open /Applications/NotchIsland.app
+```
+
 ---
 
 ## ⌨️ Controls & Shortcuts
