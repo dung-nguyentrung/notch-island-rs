@@ -9,9 +9,6 @@ pub enum ThemeId {
     Sakura,
     Sunset,
     Monochrome,
-    Tet,
-    Christmas,
-    Minions,
 }
 
 impl ThemeId {
@@ -23,9 +20,6 @@ impl ThemeId {
             ThemeId::Sakura => "Sakura",
             ThemeId::Sunset => "Sunset",
             ThemeId::Monochrome => "Monochrome",
-            ThemeId::Tet => "Tết",
-            ThemeId::Christmas => "Christmas",
-            ThemeId::Minions => "Minions",
         }
     }
 
@@ -36,10 +30,7 @@ impl ThemeId {
             ThemeId::Aurora => ThemeId::Sakura,
             ThemeId::Sakura => ThemeId::Sunset,
             ThemeId::Sunset => ThemeId::Monochrome,
-            ThemeId::Monochrome => ThemeId::Tet,
-            ThemeId::Tet => ThemeId::Christmas,
-            ThemeId::Christmas => ThemeId::Minions,
-            ThemeId::Minions => ThemeId::AppleOled,
+            ThemeId::Monochrome => ThemeId::AppleOled,
         }
     }
 
@@ -51,9 +42,6 @@ impl ThemeId {
             ThemeId::Sakura => "sakura",
             ThemeId::Sunset => "sunset",
             ThemeId::Monochrome => "monochrome",
-            ThemeId::Tet => "tet",
-            ThemeId::Christmas => "christmas",
-            ThemeId::Minions => "minions",
         }
     }
 
@@ -64,9 +52,6 @@ impl ThemeId {
             "sakura" => ThemeId::Sakura,
             "sunset" => ThemeId::Sunset,
             "monochrome" => ThemeId::Monochrome,
-            "tet" => ThemeId::Tet,
-            "christmas" => ThemeId::Christmas,
-            "minions" => ThemeId::Minions,
             _ => ThemeId::AppleOled,
         }
     }
@@ -120,30 +105,6 @@ impl ThemeId {
                 wave_start: (1.0, 1.0, 1.0),
                 wave_end: (0.58, 0.58, 0.62),
                 scrubber: (0.96, 0.96, 0.98),
-            },
-            ThemeId::Tet => ThemePalette {
-                bg_expanded: (0.24, 0.028, 0.038),    // Deep Velvet Crimson
-                rim: (1.0, 0.84, 0.22, 0.55),         // Imperial Gold Rim
-                accent: (1.0, 0.84, 0.14),            // Hoa Mai Gold
-                wave_start: (1.0, 0.88, 0.22),
-                wave_end: (1.0, 0.30, 0.22),
-                scrubber: (1.0, 0.86, 0.24),
-            },
-            ThemeId::Christmas => ThemePalette {
-                bg_expanded: (0.032, 0.145, 0.092),   // Rich Evergreen Pine
-                rim: (0.90, 0.96, 1.0, 0.32),         // Frosted Snow Rim
-                accent: (1.0, 0.28, 0.26),            // Festive Holly Red
-                wave_start: (1.0, 0.30, 0.28),
-                wave_end: (0.26, 0.92, 0.52),
-                scrubber: (0.96, 0.98, 1.0),
-            },
-            ThemeId::Minions => ThemePalette {
-                bg_expanded: (0.075, 0.145, 0.255),   // Overalls Denim Blue
-                rim: (1.0, 0.85, 0.10, 0.65),         // Iconic Banana Yellow Rim
-                accent: (1.0, 0.86, 0.10),            // Minion Banana Yellow
-                wave_start: (1.0, 0.88, 0.14),
-                wave_end: (0.32, 0.68, 1.0),
-                scrubber: (1.0, 0.88, 0.14),
             },
         }
     }

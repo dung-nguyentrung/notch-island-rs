@@ -20,7 +20,7 @@ use crate::hotkey::GlobalHotkeyManager;
 use crate::media::{MediaCommand, MediaManager, NowPlaying};
 use crate::spring::Spring;
 use crate::system::{local_clock_strings, SystemMonitor, SystemStats};
-use crate::theme::{ThemeId, ThemePalette};
+use crate::theme::ThemePalette;
 use crate::timer::IslandTimer;
 
 // Apple HIG Dark Mode Semantic Colors
@@ -455,32 +455,13 @@ impl IslandView {
             )
         };
 
-        // Rich vertical gradient from #000000 at top notch edge to theme color at bottom
-        if p > 0.05 && matches!(st.config.theme, ThemeId::Tet | ThemeId::Christmas | ThemeId::Minions) {
-            let top_col = NSColor::colorWithSRGBRed_green_blue_alpha(0.0, 0.0, 0.0, 1.0);
-            let bot_col = palette.body_color(p);
-            if let Some(grad) =
-                NSGradient::initWithStartingColor_endingColor(NSGradient::alloc(), &top_col, &bot_col)
-            {
-                grad.drawInBezierPath_angle(&bg_path, 90.0);
-            } else {
-                bot_col.setFill();
-                bg_path.fill();
-            }
-        } else {
-            palette.body_color(p).setFill();
-            bg_path.fill();
-        }
+        palette.body_color(p).setFill();
+        bg_path.fill();
 
-        // Crisp theme keylight rim
+        // Crisp theme keylight rim (hairline 0.85pt)
         if p > 0.05 {
             palette.rim_color(p).setStroke();
-            let rim_w = if matches!(st.config.theme, ThemeId::Tet | ThemeId::Minions) {
-                1.25
-            } else {
-                0.85
-            };
-            bg_path.setLineWidth(rim_w);
+            bg_path.setLineWidth(0.85);
             bg_path.stroke();
         }
 
@@ -492,11 +473,6 @@ impl IslandView {
 
         let inner_x = ox + ear_w;
         let inner_w = (w - 2.0 * ear_w).max(1.0);
-
-        // Subtle decorative background accents for seasonal/fun themes (Tết, Christmas, Minions)
-        if p > 0.15 {
-            draw_theme_backdrop(st.config.theme, inner_x, oy, inner_w, h, st.time, p);
-        }
 
         // 2. Compact Live Activities
         let compact_alpha = (1.0 - p * 2.5).clamp(0.0, 1.0);
@@ -1978,264 +1954,6 @@ fn draw_mic_icon(c: CGPoint, muted: bool, color: Retained<NSColor>) {
         slash.lineToPoint(CGPoint::new(c.x + 6.0, c.y + 6.0));
         slash.stroke();
     }
-}
-
-fn draw_theme_backdrop(
-    theme: ThemeId,
-    x: f64,
-    y: f64,
-    w: f64,
-    h: f64,
-    time: f64,
-    alpha: f64,
-) {
-    match theme {
-        ThemeId::Tet => {
-            // 1. Curved dark-gold apricot branch sweeping from bottom-left & bottom-right corners
-            let branch_l = NSBezierPath::bezierPath();
-            branch_l.setLineWidth(1.6);
-            branch_l.setLineCapStyle(NSLineCapStyle::Round);
-            branch_l.moveToPoint(CGPoint::new(x - 2.0, y + h - 8.0));
-            branch_l.curveToPoint_controlPoint1_controlPoint2(
-                CGPoint::new(x + 54.0, y + h - 34.0),
-                CGPoint::new(x + 18.0, y + h - 10.0),
-                CGPoint::new(x + 36.0, y + h - 28.0),
-            );
-            NSColor::colorWithSRGBRed_green_blue_alpha(0.68, 0.42, 0.14, 0.55 * alpha).setStroke();
-            branch_l.stroke();
-
-            let branch_r = NSBezierPath::bezierPath();
-            branch_r.setLineWidth(1.6);
-            branch_r.setLineCapStyle(NSLineCapStyle::Round);
-            branch_r.moveToPoint(CGPoint::new(x + w + 2.0, y + h - 6.0));
-            branch_r.curveToPoint_controlPoint1_controlPoint2(
-                CGPoint::new(x + w - 58.0, y + h - 32.0),
-                CGPoint::new(x + w - 20.0, y + h - 8.0),
-                CGPoint::new(x + w - 38.0, y + h - 26.0),
-            );
-            branch_r.stroke();
-
-            // 2. Crisp 5-petal Golden Hoa Mai blossoms on both branches
-            draw_hoa_mai(CGPoint::new(x + 20.0, y + h - 16.0), 8.5, 0.85 * alpha);
-            draw_hoa_mai(CGPoint::new(x + 42.0, y + h - 29.0), 6.0, 0.72 * alpha);
-            draw_hoa_mai(CGPoint::new(x + w - 22.0, y + h - 15.0), 9.0, 0.85 * alpha);
-            draw_hoa_mai(CGPoint::new(x + w - 46.0, y + h - 28.0), 6.2, 0.72 * alpha);
-
-            // 3. Cute miniature red-and-gold Tết lanterns hanging gently at top-left & top-right corners
-            let sway = (time * 1.8).sin() * 1.8;
-            draw_tet_lantern(CGPoint::new(x + 14.0 + sway, y + 26.0), 0.78 * alpha);
-            draw_tet_lantern(CGPoint::new(x + w - 14.0 - sway, y + 26.0), 0.78 * alpha);
-        }
-        ThemeId::Christmas => {
-            // 1. Warm glowing Christmas fairy string lights along the bottom edge
-            let bulb_colors = [
-                (1.0, 0.26, 0.24),  // Red
-                (1.0, 0.84, 0.18),  // Warm Gold
-                (0.22, 0.90, 0.48), // Pine Green
-                (0.35, 0.78, 1.0),  // Ice Blue
-            ];
-            let wire = NSBezierPath::bezierPath();
-            wire.setLineWidth(1.0);
-            wire.moveToPoint(CGPoint::new(x + 12.0, y + h - 7.0));
-            wire.curveToPoint_controlPoint1_controlPoint2(
-                CGPoint::new(x + w - 12.0, y + h - 7.0),
-                CGPoint::new(x + w * 0.35, y + h - 1.5),
-                CGPoint::new(x + w * 0.65, y + h - 1.5),
-            );
-            apple_white(0.22 * alpha).setStroke();
-            wire.stroke();
-
-            let count = 11;
-            for i in 0..count {
-                let t = (i as f64 + 0.5) / count as f64;
-                let bx = x + 16.0 + t * (w - 32.0);
-                let sag = (t * PI).sin() * 3.2;
-                let by = y + h - 7.0 + sag;
-                let (r, g, b) = bulb_colors[i % bulb_colors.len()];
-                let twinkle = 0.65 + 0.35 * (time * 3.0 + i as f64 * 0.9).sin();
-
-                // Soft glowing halo
-                let halo = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
-                    CGPoint::new(bx - 6.0, by - 6.0),
-                    CGSize::new(12.0, 12.0),
-                ));
-                NSColor::colorWithSRGBRed_green_blue_alpha(r, g, b, 0.22 * twinkle * alpha).setFill();
-                halo.fill();
-
-                // Crisp bright bulb core
-                let bulb = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
-                    CGPoint::new(bx - 2.3, by - 2.3),
-                    CGSize::new(4.6, 4.6),
-                ));
-                NSColor::colorWithSRGBRed_green_blue_alpha(r, g, b, 0.95 * twinkle * alpha).setFill();
-                bulb.fill();
-            }
-
-            // 2. Crisp 6-pointed geometric snowflakes drifting softly
-            for i in 0..6 {
-                let fi = i as f64;
-                let sx = x + 18.0 + ((fi * 67.3 + (time * 0.9 + fi).sin() * 8.0) % (w - 36.0)).abs();
-                let sy = y + 20.0 + ((fi * 33.7 + time * (7.0 + (i % 3) as f64 * 2.5)) % (h - 34.0));
-                let r = 3.2 + (i % 2) as f64 * 1.4;
-                draw_snowflake(CGPoint::new(sx, sy), r, 0.34 * alpha);
-            }
-        }
-        ThemeId::Minions => {
-            // 1. Subtle Banana-Yellow overalls stitching along the bottom curve
-            let stitch = NSBezierPath::bezierPath();
-            stitch.setLineWidth(1.2);
-            let dashes: [f64; 2] = [5.0, 5.0];
-            unsafe {
-                stitch.setLineDash_count_phase(dashes.as_ptr(), 2, 0.0);
-            }
-            stitch.moveToPoint(CGPoint::new(x + 20.0, y + h - 5.5));
-            stitch.lineToPoint(CGPoint::new(x + w - 76.0, y + h - 5.5));
-            NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 0.86, 0.10, 0.35 * alpha).setStroke();
-            stitch.stroke();
-
-            // 2. Iconic Minion Double-Goggle Eyes peeking in the bottom-right corner!
-            let gx = x + w - 38.0;
-            let gy = y + h - 22.0;
-
-            // Black goggle strap
-            let strap = NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(
-                CGRect::new(CGPoint::new(gx - 28.0, gy - 3.5), CGSize::new(56.0, 7.0)),
-                2.0,
-                2.0,
-            );
-            NSColor::colorWithSRGBRed_green_blue_alpha(0.05, 0.06, 0.08, 0.85 * alpha).setFill();
-            strap.fill();
-
-            // Two cute metallic goggle eyes looking slightly toward the center
-            let look_x = (time * 0.8).sin() * 1.5 - 1.2;
-            for dx in [-11.5, 11.5] {
-                let cx = gx + dx;
-                // Silver metallic goggle frame
-                let outer = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
-                    CGPoint::new(cx - 11.5, gy - 11.5),
-                    CGSize::new(23.0, 23.0),
-                ));
-                NSColor::colorWithSRGBRed_green_blue_alpha(0.68, 0.72, 0.78, 0.90 * alpha).setFill();
-                outer.fill();
-
-                // White sclera
-                let eye = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
-                    CGPoint::new(cx - 8.2, gy - 8.2),
-                    CGSize::new(16.4, 16.4),
-                ));
-                NSColor::colorWithSRGBRed_green_blue_alpha(0.98, 0.98, 1.0, 0.95 * alpha).setFill();
-                eye.fill();
-
-                // Warm brown iris
-                let iris = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
-                    CGPoint::new(cx + look_x - 4.0, gy - 4.0),
-                    CGSize::new(8.0, 8.0),
-                ));
-                NSColor::colorWithSRGBRed_green_blue_alpha(0.45, 0.26, 0.10, 0.95 * alpha).setFill();
-                iris.fill();
-
-                // Black pupil
-                let pupil = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
-                    CGPoint::new(cx + look_x - 2.1, gy - 2.1),
-                    CGSize::new(4.2, 4.2),
-                ));
-                NSColor::colorWithSRGBRed_green_blue_alpha(0.04, 0.04, 0.05, alpha).setFill();
-                pupil.fill();
-
-                // Specular white glint
-                let glint = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
-                    CGPoint::new(cx + look_x - 2.6, gy - 3.2),
-                    CGSize::new(2.0, 2.0),
-                ));
-                apple_white(0.95 * alpha).setFill();
-                glint.fill();
-            }
-        }
-        _ => {}
-    }
-}
-
-fn draw_hoa_mai(c: CGPoint, radius: f64, alpha: f64) {
-    // 5 golden petals around the center
-    let petal_r = radius * 0.48;
-    let dist = radius * 0.56;
-    for i in 0..5 {
-        let angle = (i as f64) * (2.0 * PI / 5.0) - PI * 0.5;
-        let px = c.x + angle.cos() * dist;
-        let py = c.y + angle.sin() * dist;
-        let petal = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
-            CGPoint::new(px - petal_r, py - petal_r),
-            CGSize::new(petal_r * 2.0, petal_r * 2.0),
-        ));
-        NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 0.84, 0.10, alpha).setFill();
-        petal.fill();
-    }
-    // Warm crimson/orange pistil center
-    let core_r = radius * 0.24;
-    let core = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
-        CGPoint::new(c.x - core_r, c.y - core_r),
-        CGSize::new(core_r * 2.0, core_r * 2.0),
-    ));
-    NSColor::colorWithSRGBRed_green_blue_alpha(0.95, 0.25, 0.12, alpha).setFill();
-    core.fill();
-}
-
-fn draw_tet_lantern(top: CGPoint, alpha: f64) {
-    // String
-    let line = NSBezierPath::bezierPath();
-    line.setLineWidth(1.0);
-    line.moveToPoint(CGPoint::new(top.x, top.y - 6.0));
-    line.lineToPoint(CGPoint::new(top.x, top.y));
-    NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 0.84, 0.14, alpha).setStroke();
-    line.stroke();
-
-    // Red lantern body
-    let body = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
-        CGPoint::new(top.x - 5.5, top.y),
-        CGSize::new(11.0, 12.5),
-    ));
-    NSColor::colorWithSRGBRed_green_blue_alpha(0.92, 0.14, 0.14, alpha).setFill();
-    body.fill();
-    NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 0.84, 0.14, 0.8 * alpha).setStroke();
-    body.setLineWidth(0.9);
-    body.stroke();
-
-    // Gold top & bottom caps + tassel
-    let cap_top = NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(
-        CGRect::new(CGPoint::new(top.x - 3.0, top.y - 1.0), CGSize::new(6.0, 2.2)),
-        0.8,
-        0.8,
-    );
-    let cap_bot = NSBezierPath::bezierPathWithRoundedRect_xRadius_yRadius(
-        CGRect::new(CGPoint::new(top.x - 3.0, top.y + 11.5), CGSize::new(6.0, 2.2)),
-        0.8,
-        0.8,
-    );
-    NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 0.84, 0.14, alpha).setFill();
-    cap_top.fill();
-    cap_bot.fill();
-
-    let tassel = NSBezierPath::bezierPath();
-    tassel.setLineWidth(1.1);
-    tassel.moveToPoint(CGPoint::new(top.x, top.y + 13.7));
-    tassel.lineToPoint(CGPoint::new(top.x, top.y + 18.5));
-    NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 0.78, 0.14, alpha).setStroke();
-    tassel.stroke();
-}
-
-fn draw_snowflake(c: CGPoint, r: f64, alpha: f64) {
-    apple_white(alpha).setStroke();
-    let p = NSBezierPath::bezierPath();
-    p.setLineWidth(0.9);
-    p.setLineCapStyle(NSLineCapStyle::Round);
-    for i in 0..3 {
-        let angle = (i as f64) * (PI / 3.0);
-        let dx = angle.cos() * r;
-        let dy = angle.sin() * r;
-        p.moveToPoint(CGPoint::new(c.x - dx, c.y - dy));
-        p.lineToPoint(CGPoint::new(c.x + dx, c.y + dy));
-    }
-    p.stroke();
 }
 
 // --- Apple Vector Icons & Primitives ---
