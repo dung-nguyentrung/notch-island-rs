@@ -132,10 +132,18 @@ impl MediaManager {
             let mut cached_art_bytes: Option<Vec<u8>> = None;
 
             loop {
-                let info = if bg.demo_mode.load(Ordering::Relaxed) {
+                // Always poll real media; if a real track starts playing (YouTube, Spotify, Apple Music),
+                // automatically exit Preview/Demo Mode and switch to the real track!
+                let real_info = poll_system_media(&mut cached_art_url, &mut cached_art_bytes);
+                let info = if real_info.has_track() {
+                    if bg.demo_mode.load(Ordering::Relaxed) {
+                        bg.demo_mode.store(false, Ordering::Relaxed);
+                    }
+                    real_info
+                } else if bg.demo_mode.load(Ordering::Relaxed) {
                     bg.build_demo_state()
                 } else {
-                    poll_system_media(&mut cached_art_url, &mut cached_art_bytes)
+                    real_info
                 };
 
                 if let Ok(mut guard) = bg.state.lock() {
