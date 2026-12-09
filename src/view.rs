@@ -20,7 +20,7 @@ use crate::hotkey::GlobalHotkeyManager;
 use crate::media::{MediaCommand, MediaManager, NowPlaying};
 use crate::spring::Spring;
 use crate::system::{local_clock_strings, SystemMonitor, SystemStats};
-use crate::theme::ThemePalette;
+use crate::theme::{ThemeId, ThemePalette};
 use crate::timer::IslandTimer;
 
 // Apple HIG Dark Mode Semantic Colors
@@ -473,6 +473,11 @@ impl IslandView {
 
         let inner_x = ox + ear_w;
         let inner_w = (w - 2.0 * ear_w).max(1.0);
+
+        // Subtle decorative background accents for seasonal/fun themes (Tết, Christmas, Minions)
+        if p > 0.15 {
+            draw_theme_backdrop(st.config.theme, inner_x, oy, inner_w, h, st.time, p);
+        }
 
         // 2. Compact Live Activities
         let compact_alpha = (1.0 - p * 2.5).clamp(0.0, 1.0);
@@ -1953,6 +1958,73 @@ fn draw_mic_icon(c: CGPoint, muted: bool, color: Retained<NSColor>) {
         slash.moveToPoint(CGPoint::new(c.x - 6.0, c.y - 6.0));
         slash.lineToPoint(CGPoint::new(c.x + 6.0, c.y + 6.0));
         slash.stroke();
+    }
+}
+
+fn draw_theme_backdrop(
+    theme: ThemeId,
+    x: f64,
+    y: f64,
+    w: f64,
+    h: f64,
+    time: f64,
+    alpha: f64,
+) {
+    match theme {
+        ThemeId::Tet => {
+            // Subtle floating golden mai-blossom sparkles & festive shimmer
+            for i in 0..10 {
+                let fi = i as f64;
+                let px = x + ((fi * 43.7 + (time * 8.0 + fi).sin() * 10.0) % w).abs();
+                let py = y + ((fi * 29.3 + time * (6.0 + (i % 3) as f64 * 2.5)) % h);
+                let r = 1.6 + (i % 3) as f64 * 0.7;
+                let twinkle = ((time * 2.4 + fi * 1.3).sin() * 0.5 + 0.5) * 0.24 * alpha;
+                let dot = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
+                    CGPoint::new(px, py),
+                    CGSize::new(r * 2.0, r * 2.0),
+                ));
+                NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 0.84, 0.14, twinkle).setFill();
+                dot.fill();
+            }
+        }
+        ThemeId::Christmas => {
+            // Gentle drifting winter snow dots
+            for i in 0..14 {
+                let fi = i as f64;
+                let px = x + ((fi * 31.4 + (time * 1.4 + fi).sin() * 9.0) % w).abs();
+                let py = y + ((fi * 23.1 + time * (10.0 + (i % 4) as f64 * 3.0)) % h);
+                let r = 1.2 + (i % 3) as f64 * 0.55;
+                let a = (0.14 + (i % 3) as f64 * 0.06) * alpha;
+                let flake = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
+                    CGPoint::new(px, py),
+                    CGSize::new(r * 2.0, r * 2.0),
+                ));
+                apple_white(a).setFill();
+                flake.fill();
+            }
+        }
+        ThemeId::Minions => {
+            // Subtle playful Minions goggle silhouette watermark in bottom-right corner
+            let gx = x + w - 42.0;
+            let gy = y + h - 22.0;
+            for dx in [-11.0, 11.0] {
+                let ring = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
+                    CGPoint::new(gx + dx - 9.0, gy - 9.0),
+                    CGSize::new(18.0, 18.0),
+                ));
+                NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 0.88, 0.14, 0.10 * alpha).setStroke();
+                ring.setLineWidth(2.4);
+                ring.stroke();
+
+                let pupil = NSBezierPath::bezierPathWithOvalInRect(CGRect::new(
+                    CGPoint::new(gx + dx - 2.5, gy - 2.5),
+                    CGSize::new(5.0, 5.0),
+                ));
+                NSColor::colorWithSRGBRed_green_blue_alpha(1.0, 0.88, 0.14, 0.12 * alpha).setFill();
+                pupil.fill();
+            }
+        }
+        _ => {}
     }
 }
 
